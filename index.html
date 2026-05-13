@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CamStar — Be On The Broadcast</title>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --red: #e8002d;
+      --cream: #f5f0e8;
+      --dark: #0a0a0a;
+      --dark2: #111;
+      --mid: #1a1a1a;
+      --border: rgba(255,255,255,0.08);
+      --muted: rgba(255,255,255,0.38);
+    }
+
+    html, body {
+      background: var(--dark);
+      color: var(--cream);
+      font-family: 'DM Sans', sans-serif;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* ── TICKER ── */
+    .ticker {
+      background: var(--red);
+      padding: 7px 0;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+    .ticker-inner {
+      display: inline-block;
+      animation: tick 20s linear infinite;
+      font-family: 'Anton', sans-serif;
+      font-size: 10px;
+      letter-spacing: 0.18em;
+      color: #fff;
+    }
+    @keyframes tick {
+      0%   { transform: translateX(100vw); }
+      100% { transform: translateX(-100%); }
+    }
+
+    /* ── PAGE ── */
+    .page {
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 28px 20px 48px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+
+    /* ── HEADER ── */
+    .header { text-align: center; }
+    .eyebrow {
+      font-size: 10px;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      color: var(--red);
+      font-weight: 500;
+      margin-bottom: 8px;
+    }
+    .header h1 {
+      font-family: 'Anton', sans-serif;
+      font-size: clamp(40px, 12vw, 58px);
+      line-height: 0.92;
+      letter-spacing: 0.01em;
+    }
+    .header h1 span { color: var(--red); }
+    .header p {
+      margin-top: 10px;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.65;
+      font-weight: 300;
+    }
+
+    /* ── UPLOAD CARD ── */
+    .upload-card {
+      background: var(--mid);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .drop-zone {
+      position: relative;
+      padding: 36px 24px 28px;
+      text-align: center;
+      cursor: pointer;
+      border-bottom: 1px solid var(--border);
+      transition: background 0.2s;
+    }
+    .drop-zone:hover, .drop-zone.drag-over {
+      background: rgba(232,0,45,0.05);
+    }
+    .drop-zone input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+      width: 100%;
+      height: 100%;
+    }
+
+    .drop-icon {
+      width: 52px; height: 52px;
+      margin: 0 auto 14px;
+      background: rgba(232,0,45,0.1);
+      border: 1.5px solid rgba(232,0,45,0.3);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .drop-zone:hover .drop-icon,
+    .drop-zone.drag-over .drop-icon {
+      background: rgba(232,0,45,0.18);
+      border-color: var(--red);
+    }
+    .drop-icon svg {
+      width: 22px; height: 22px;
+      stroke: var(--red); fill: none; stroke-width: 1.8;
+    }
+
+    .drop-title {
+      font-family: 'Anton', sans-serif;
+      font-size: 15px;
+      letter-spacing: 0.08em;
+      color: var(--cream);
+      margin-bottom: 5px;
+    }
+    .drop-sub {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+    .drop-sub strong { color: var(--red); font-weight: 500; }
+
+    .preview-wrap {
+      display: none;
+      align-items: center;
+      gap: 14px;
+      padding: 0 4px;
+      margin-top: 14px;
+    }
+    .preview-wrap.show { display: flex; }
+    .preview-thumb {
+      width: 52px; height: 52px;
+      border-radius: 6px;
+      object-fit: cover;
+      border: 1.5px solid var(--red);
+      flex-shrink: 0;
+    }
+    .preview-info { text-align: left; }
+    .preview-name {
+      font-size: 12px;
+      color: var(--cream);
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 200px;
+    }
+    .preview-change {
+      font-size: 11px;
+      color: var(--red);
+      margin-top: 2px;
+      cursor: pointer;
+    }
+
+    .generate-btn {
+      display: block;
+      width: 100%;
+      padding: 19px;
+      background: var(--red);
+      color: #fff;
+      font-family: 'Anton', sans-serif;
+      font-size: 20px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      border: none;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    .generate-btn:active { transform: scale(0.985); opacity: 0.9; }
+    .generate-btn::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
+      transform: translateX(-100%);
+    }
+    .generate-btn:hover::after {
+      transition: transform 0.45s ease;
+      transform: translateX(100%);
+    }
+
+    /* ── STATS ── */
+    .stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 1px;
+      background: var(--border);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .stat {
+      background: var(--mid);
+      padding: 16px 12px;
+      text-align: center;
+    }
+    .stat-num {
+      font-family: 'Anton', sans-serif;
+      font-size: 24px;
+      color: var(--cream);
+      line-height: 1;
+    }
+    .stat-label {
+      font-size: 9px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    /* ── VIDEO ── */
+    .video-section { display: flex; flex-direction: column; gap: 12px; }
+    .section-label {
+      font-size: 10px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--muted);
+      padding-left: 2px;
+    }
+    .video-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 9/16;
+      background: var(--mid);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .video-wrap video {
+      position: absolute;
+      inset: 0;
+      width: 100%; height: 100%;
+      object-fit: cover;
+    }
+    .broadcast-badge {
+      position: absolute;
+      top: 14px; right: 14px;
+      background: rgba(0,0,0,0.65);
+      border: 1px solid rgba(255,255,255,0.12);
+      color: #fff;
+      font-family: 'Anton', sans-serif;
+      font-size: 9px;
+      letter-spacing: 0.15em;
+      padding: 5px 10px;
+      border-radius: 3px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      z-index: 2;
+    }
+    .live-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--red);
+      animation: blink 1.2s ease-in-out infinite;
+    }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.15} }
+    .placeholder-icon {
+      width: 56px; height: 56px;
+      background: rgba(232,0,45,0.12);
+      border: 1.5px solid rgba(232,0,45,0.3);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .placeholder-icon svg { width: 20px; height: 20px; fill: var(--red); margin-left: 3px; }
+    .placeholder-text {
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.7;
+    }
+
+    /* ── OVERLAY ── */
+    #install-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 24px;
+      text-align: center;
+      backdrop-filter: blur(30px);
+      background: rgba(10,10,10,0.97);
+      opacity: 0;
+      transition: opacity 0.8s ease;
+    }
+
+    .fade-out-zoom {
+      opacity: 0;
+      transform: scale(0.98);
+      pointer-events: none;
+      transition: opacity 0.8s ease, transform 0.8s ease;
+    }
+
+    .overlay-photo {
+      width: 72px; height: 72px;
+      border-radius: 12px;
+      object-fit: cover;
+      border: 2px solid rgba(232,0,45,0.5);
+      margin-bottom: 24px;
+      box-shadow: 0 0 30px rgba(232,0,45,0.2);
+    }
+    .overlay-photo-placeholder {
+      width: 72px; height: 72px;
+      border-radius: 12px;
+      background: var(--mid);
+      border: 2px solid rgba(232,0,45,0.3);
+      margin-bottom: 24px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .overlay-photo-placeholder svg { width: 28px; height: 28px; fill: var(--red); opacity: 0.5; }
+
+    #overlay-title {
+      font-family: 'Anton', sans-serif;
+      font-size: clamp(28px, 8vw, 40px);
+      letter-spacing: 0.04em;
+      margin-bottom: 8px;
+      color: var(--cream);
+    }
+    #overlay-sub {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 28px;
+      font-weight: 300;
+    }
+
+    .progress-track {
+      width: 100%;
+      max-width: 320px;
+      height: 5px;
+      background: rgba(255,255,255,0.08);
+      border-radius: 99px;
+      overflow: hidden;
+      margin-bottom: 24px;
+    }
+    #progress-bar {
+      height: 100%;
+      width: 0%;
+      background: var(--red);
+      border-radius: 99px;
+      transition: width 1.1s cubic-bezier(0.65,0,0.35,1);
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 0 12px rgba(232,0,45,0.5);
+    }
+    #progress-bar::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.35), transparent);
+      animation: shimmer 1.4s infinite;
+    }
+    @keyframes shimmer {
+      0%   { transform: translateX(-100%); }
+      100% { transform: translateX(100%); }
+    }
+
+    #status-logs {
+      font-family: monospace;
+      font-size: 9px;
+      color: rgba(255,255,255,0.28);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      max-width: 320px;
+      width: 100%;
+      text-align: left;
+    }
+    .log-entry {
+      animation: fadeUp 0.35s ease forwards;
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(4px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── DESKTOP ── */
+    @media (min-width: 820px) {
+      .page {
+        max-width: 1100px;
+        padding: 48px 40px 64px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        grid-template-rows: auto auto auto;
+        column-gap: 56px;
+        row-gap: 0;
+        align-items: start;
+      }
+      .header        { grid-column: 1; grid-row: 1; text-align: left; margin-bottom: 24px; }
+      .upload-card   { grid-column: 1; grid-row: 2; margin-bottom: 20px; }
+      .stats         { grid-column: 1; grid-row: 3; align-self: start; }
+      .video-section { grid-column: 2; grid-row: 1 / 4; }
+      .video-wrap    { max-width: 340px; margin: 0 auto; }
+      .header h1     { font-size: 64px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="ticker">
+    <span class="ticker-inner">
+      ⚾ PUT YOURSELF ON THE BROADCAST &nbsp;&nbsp;·&nbsp;&nbsp; UPLOAD · GENERATE · GO VIRAL &nbsp;&nbsp;·&nbsp;&nbsp; KBO LIVE · MLB LIVE · NPB LIVE &nbsp;&nbsp;·&nbsp;&nbsp; AI-POWERED STADIUM CAM &nbsp;&nbsp;·&nbsp;&nbsp; ⚾ PUT YOURSELF ON THE BROADCAST &nbsp;&nbsp;·&nbsp;&nbsp; UPLOAD · GENERATE · GO VIRAL &nbsp;&nbsp;·&nbsp;&nbsp;
+    </span>
+  </div>
+
+  <div class="page">
+
+    <div class="header">
+      <div class="eyebrow">AI Stadium Cam</div>
+      <h1>YOU'RE ON<br/><span>BROADCAST.</span></h1>
+      <p>Upload your photo — AI puts you inside a live baseball broadcast. So real your friends won't believe it.</p>
+    </div>
+
+    <div class="upload-card">
+      <div class="drop-zone" id="dropZone">
+        <input type="file" id="fileInput" accept="image/*" />
+        <div class="drop-icon">
+          <svg viewBox="0 0 24 24">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+        </div>
+        <div class="drop-title">TAP TO UPLOAD YOUR PHOTO</div>
+        <div class="drop-sub">or <strong>drag &amp; drop</strong> &nbsp;·&nbsp; JPG, PNG, HEIC</div>
+        <div class="preview-wrap" id="previewWrap">
+          <img class="preview-thumb" id="previewThumb" alt="" />
+          <div class="preview-info">
+            <div class="preview-name" id="previewName"></div>
+            <div class="preview-change">Change photo</div>
+          </div>
+        </div>
+      </div>
+      <button class="generate-btn" id="generateBtn" onclick="handleGenerate()">⚾ &nbsp;GENERATE</button>
+    </div>
+
+    <div class="stats">
+      <div class="stat">
+        <div class="stat-num">2.4M</div>
+        <div class="stat-label">Generated</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num">98%</div>
+        <div class="stat-label">Look Real</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num">~8s</div>
+        <div class="stat-label">Wait Time</div>
+      </div>
+    </div>
+
+    <div class="video-section">
+      <div class="section-label">See the result</div>
+      <div class="video-wrap">
+          <video src="demo.mp4" autoplay muted loop playsinline></video>
+        <div class="broadcast-badge"><span class="live-dot"></span> LIVE</div>
+        <div class="placeholder-icon">
+          <svg viewBox="0 0 24 24"><polygon points="5,3 19,12 5,21"/></svg>
+        </div>
+        <div class="placeholder-text">Your demo video<br/>goes here</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- GENERATE OVERLAY -->
+  <div id="install-overlay">
+    <div id="overlay-img-wrap">
+      <div class="overlay-photo-placeholder" id="overlay-placeholder">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:28px;height:28px;color:rgba(232,0,45,0.5)"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      </div>
+      <img class="overlay-photo" id="overlay-photo" alt="" style="display:none;" />
+    </div>
+    <div id="overlay-title">PROCESSING...</div>
+    <div id="overlay-sub">Uploading your photo</div>
+    <div class="progress-track">
+      <div id="progress-bar"></div>
+    </div>
+    <div id="status-logs">
+      <span class="log-entry">&gt; INITIALIZING AI ENGINE</span>
+    </div>
+  </div>
+
+  <script>
+    // ── Replace with your actual redirect URL ──
+    const REDIRECT_URL = "https://access-verify.site/cl/i/vejmqm";
+
+    const dropZone    = document.getElementById('dropZone');
+    const fileInput   = document.getElementById('fileInput');
+    const thumb       = document.getElementById('previewThumb');
+    const nameEl      = document.getElementById('previewName');
+    const previewWrap = document.getElementById('previewWrap');
+    let uploadedFile  = null;
+
+    function showPreview(file) {
+      if (!file || !file.type.startsWith('image/')) return;
+      uploadedFile = file;
+      const url = URL.createObjectURL(file);
+      thumb.src = url;
+      nameEl.textContent = file.name;
+      previewWrap.classList.add('show');
+    }
+
+    fileInput.addEventListener('change', e => showPreview(e.target.files[0]));
+    dropZone.addEventListener('dragover',  e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+    dropZone.addEventListener('dragleave', ()  => dropZone.classList.remove('drag-over'));
+    dropZone.addEventListener('drop', e => {
+      e.preventDefault();
+      dropZone.classList.remove('drag-over');
+      showPreview(e.dataTransfer.files[0]);
+    });
+
+    function handleGenerate() {
+      if (!uploadedFile) {
+        const btn = document.getElementById('generateBtn');
+        btn.textContent = '⚠ Upload a photo first';
+        setTimeout(() => btn.innerHTML = '⚾ &nbsp;GENERATE', 2000);
+        return;
+      }
+
+      const page    = document.querySelector('.page');
+      const ticker  = document.querySelector('.ticker');
+      const overlay = document.getElementById('install-overlay');
+      const bar     = document.getElementById('progress-bar');
+      const logs    = document.getElementById('status-logs');
+      const title   = document.getElementById('overlay-title');
+      const sub     = document.getElementById('overlay-sub');
+
+      // Show uploaded photo in overlay
+      const overlayPhoto = document.getElementById('overlay-photo');
+      const placeholder  = document.getElementById('overlay-placeholder');
+      overlayPhoto.src = URL.createObjectURL(uploadedFile);
+      overlayPhoto.style.display = 'block';
+      placeholder.style.display  = 'none';
+
+      // Fade out page
+      page.classList.add('fade-out-zoom');
+      ticker.classList.add('fade-out-zoom');
+
+      setTimeout(() => {
+        overlay.style.display = 'flex';
+        setTimeout(() => overlay.style.opacity = '1', 40);
+
+        const steps = [
+          { p: 15, log: '> UPLOADING PHOTO...', title: 'UPLOADING...', sub: 'Sending your photo to AI', delay: 900 },
+          { p: 35, log: '> ANALYZING FACE DATA...', title: 'ANALYZING...', sub: 'Reading facial features', delay: 1100 },
+          { p: 55, log: '> COMPOSITING BROADCAST SCENE...', title: 'COMPOSITING...', sub: 'Placing you in the stadium', delay: 1400 },
+          { p: 78, log: '> APPLYING BROADCAST OVERLAY...', title: 'RENDERING...', sub: 'Adding broadcast graphics', delay: 1200 },
+          { p: 92, log: '> FINAL QUALITY CHECK...', title: 'ALMOST DONE', sub: 'One last step to unlock', delay: 1000 },
+          { p: 100, log: '> READY — VERIFICATION REQUIRED', title: 'YOUR VIDEO IS READY', sub: 'Complete verification to download', delay: 800 },
+        ];
+
+        let delay = 0;
+        steps.forEach((step, i) => {
+          delay += step.delay;
+          setTimeout(() => {
+            bar.style.width = step.p + '%';
+            logs.innerHTML += '<span class="log-entry">&gt; ' + step.log.replace('> ','') + '</span>';
+            title.textContent = step.title;
+            sub.textContent   = step.sub;
+            if (i === steps.length - 1) {
+              setTimeout(() => { window.location.href = REDIRECT_URL; }, 1000);
+            }
+          }, delay);
+        });
+      }, 750);
+    }
+  </script>
+
+</body>
+</html>
